@@ -4,36 +4,45 @@ import { ShieldCheck, Lock, Scale } from "lucide-react";
 import { motion } from "framer-motion";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
+import emailjs from "@emailjs/browser";
+import toast, { Toaster } from "react-hot-toast";
 
 export default function CryptoLLCForm() {
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({
+  const initialMember = {
+    fullName: "",
+    address: "",
+    ownership: "",
+    email: "",
+    phone: "",
+  };
+
+  const initialState = {
     fullName: "",
     email: "",
     phone: "",
     address: "",
     country: "",
     nationality: "",
-    llcType: "Single-Member",
-    members: [
-      { fullName: "", address: "", ownership: "", email: "", phone: "" },
-    ],
+    llcType: "",
+    members: [initialMember],
     llcName: "",
     backupNames: ["", ""],
     stateOfFormation: "Wyoming",
     management: "Member-Managed",
     businessPurpose: "",
-    useRegisteredAgent: "Yes",
+    useRegisteredAgent: "",
     agentName: "",
     agentAddress: "",
-    hasSSN: "No",
+    hasSSN: "",
     responsiblePartyName: "",
     responsiblePartyAddress: "",
     finalConfirmation: false,
-  });
+  };
 
-  /* ---------------- FUNCTIONS ---------------- */
+  const [formData, setFormData] = useState(initialState);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -43,84 +52,103 @@ export default function CryptoLLCForm() {
     }));
   };
 
-  const handleMemberChange = (index, e) => {
-    const { name, value } = e.target;
-    const members = [...formData.members];
-    members[index][name] = value;
-    setFormData((prev) => ({ ...prev, members }));
+  const handleMemberChange = (index, field, value) => {
+    const updatedMembers = [...formData.members];
+    updatedMembers[index] = {
+      ...updatedMembers[index],
+      [field]: value,
+    };
+    setFormData({ ...formData, members: updatedMembers });
   };
 
   const addMember = () => {
-    setFormData((prev) => ({
-      ...prev,
-      members: [
-        ...prev.members,
-        { fullName: "", address: "", ownership: "", email: "", phone: "" },
-      ],
-    }));
+    setFormData({
+      ...formData,
+      members: [...formData.members, initialMember],
+    });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(formData);
-    alert("Form Submitted Successfully!");
-  };
+    if (isSubmitting) return;
 
-  /* ---------------- CONTENT ---------------- */
+    setIsSubmitting(true);
+    const loadingToast = toast.loading("Sending form...");
+
+    try {
+      await emailjs.send(
+        "service_puo56z9",
+        "template_8q3w4n7",
+        {
+          ...formData,
+          members: formData.members
+            .map(
+              (m, i) =>
+                `Member ${i + 1}
+Name: ${m.fullName}
+Address: ${m.address}
+Ownership: ${m.ownership}%
+Email: ${m.email}
+Phone: ${m.phone}`
+            )
+            .join("\n\n"),
+        },
+        "wCHsRKKjnGEK0gkwq"
+      );
+
+      toast.dismiss(loadingToast);
+      toast.success("Form submitted successfully!");
+      setFormData(initialState);
+    } catch (err) {
+      toast.dismiss(loadingToast);
+      toast.error("Failed to send form.");
+      console.error(err);
+    }
+
+    setIsSubmitting(false);
+  };
 
   const whyWyomingCards = [
     {
       title: "Discretion & Privacy",
-      text: "Wyoming does not publicly disclose LLC member or manager names. This provides an added layer of separation between you and your digital holdings.",
+      text: "Wyoming does not publicly disclose LLC member or manager names.",
       icon: <Lock size={26} />,
     },
     {
       title: "Advanced Asset Protection",
-      text: "Wyoming’s charging order protections limit creditor remedies to distributions only, helping preserve the integrity of the LLC’s underlying assets.",
+      text: "Charging order protections limit creditor remedies.",
       icon: <ShieldCheck size={26} />,
     },
     {
       title: "Legal Recognition of Digital Assets",
-      text: "Wyoming law explicitly recognizes digital assets as property and accommodates smart contract frameworks, offering legal clarity unavailable in many jurisdictions.",
+      text: "Wyoming law explicitly recognizes digital assets as property.",
       icon: <Scale size={26} />,
     },
   ];
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 px-6 py-16">
+      <Toaster position="top-right" />
 
-      {/* Back Button */}
       <button
-        onClick={() => navigate("/") }
-        className="mb-12 px-5 py-2 border border-slate-700 hover:border-emerald-500 hover:text-emerald-400 transition rounded-md text-sm"
+        onClick={() => navigate("/")}
+        className="mb-12 px-5 py-2 border border-slate-700 hover:border-emerald-500 hover:text-emerald-400 rounded-md text-sm"
       >
         ← Back to Home
       </button>
 
-      {/* ================= HEADER ================= */}
-
+      {/* HEADER */}
       <div className="max-w-4xl mx-auto text-center mb-24">
-        <h1 className="text-5xl md:text-6xl font-semibold mb-6">
+        <h1 className="text-5xl font-semibold mb-6">
           Wyoming Digital Asset LLC
         </h1>
-
         <h2 className="text-xl uppercase tracking-widest text-emerald-500 mb-6">
           Private Structuring for Cryptocurrency Holders
         </h2>
-
-        <p className="text-sm text-slate-400 mb-8">
+        <p className="text-slate-400">
           Layah Heilpern Group
         </p>
-
-        <p className="text-lg text-slate-300 max-w-3xl mx-auto">
-          For serious digital asset holders, structure is not optional — it is foundational.
-        </p>
-
-        <p className="text-lg text-slate-400 max-w-3xl mx-auto mt-6">
-          Wyoming has quietly established itself as the most sophisticated U.S. jurisdiction for digital asset entities, offering a modern legal framework built with cryptocurrency in mind.
-        </p>
       </div>
-
       {/* ================= WHY WYOMING ================= */}
 
       <div className="max-w-6xl mx-auto mb-24">
@@ -273,250 +301,298 @@ export default function CryptoLLCForm() {
         </p>
       </div>
 
-      {/* Full Form */}
-      <div className="max-w-5xl mx-auto bg-[#141417]/80 backdrop-blur-lg border border-[#1f1f23] p-12 rounded-3xl shadow-2xl mb-20">
-        <h2 className="text-2xl font-semibold text-emerald-600 mb-10 text-center tracking-wide">
-          WYOMING LLC FORMATION – CLIENT INTAKE FORM
-        </h2>
 
+      {/* FORM */}
+      <div className="max-w-5xl mx-auto bg-[#141417]/80 border border-[#1f1f23] p-12 rounded-3xl shadow-2xl">
         <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Section 1: Client Info */}
-          <div>
-            <h3 className="font-semibold text-emerald-600 mb-4">Section 1: Client Information</h3>
-            <div className="grid md:grid-cols-2 gap-4">
-              <input
-                type="text"
-                name="fullName"
-                placeholder="Full Legal Name"
-                value={formData.fullName}
-                onChange={handleChange}
-                className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                required
-              />
-              <input
-                type="email"
-                name="email"
-                placeholder="Email Address"
-                value={formData.email}
-                onChange={handleChange}
-                className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                required
-              />
 
-              <div>
-                <label className="text-sm font-medium text-slate-700">
-                  Phone Number <span className="text-slate-400">(WhatsApp preferred)</span>
-                </label>
-                <div className="mt-2">
-                  <PhoneInput
-                    country={"us"}
-                    enableSearch
-                    value={formData.phone}
-                    onChange={(phone) => setFormData(prev => ({ ...prev, phone }))}
-                    inputClass="!w-full !py-3 !pl-14 !rounded-xl !border-slate-200 focus:!ring-2 focus:!ring-emerald-400"
-                    containerClass="!w-full"
-                    buttonClass="!border-slate-200 !rounded-l-xl"
-                    required
-                  />
-                </div>
-              </div>
-
-              <input
-                type="text"
-                name="address"
-                placeholder="Residential Address"
-                value={formData.address}
-                onChange={handleChange}
-                className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                required
-              />
-              <input
-                type="text"
-                name="country"
-                placeholder="Country of Residence"
-                value={formData.country}
-                onChange={handleChange}
-                className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                required
-              />
-              <input
-                type="text"
-                name="nationality"
-                placeholder="Nationality"
-                value={formData.nationality}
-                onChange={handleChange}
-                className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                required
-              />
-            </div>
-          </div>
-
-          {/* Section 2: Ownership */}
-          <div>
-            <h3 className="font-semibold text-emerald-600 mb-4">Section 2: Ownership Structure</h3>
-            <div className="flex items-center gap-6 mb-4">
-              <label className="flex items-center gap-2">
-                <input type="radio" name="llcType" value="Single-Member" checked={formData.llcType==="Single-Member"} onChange={handleChange} />
-                Single-Member
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="llcType" value="Multi-Member" checked={formData.llcType==="Multi-Member"} onChange={handleChange} />
-                Multi-Member
-              </label>
-            </div>
-
-            {formData.llcType === "Multi-Member" && (
-              <div className="space-y-4">
-                {formData.members.map((member, index) => (
-                  <div key={index} className="border border-gray-300 p-4 rounded-lg space-y-2">
-                    <h4 className="font-medium text-emerald-600">Member {index+1}</h4>
-                    <input type="text" name="fullName" placeholder="Full Legal Name" value={member.fullName} onChange={(e)=>handleMemberChange(index,e)} className="p-2 rounded-lg w-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
-                    <input type="text" name="address" placeholder="Residential Address" value={member.address} onChange={(e)=>handleMemberChange(index,e)} className="p-2 rounded-lg w-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
-                    <input type="number" name="ownership" placeholder="Ownership %" value={member.ownership} onChange={(e)=>handleMemberChange(index,e)} className="p-2 rounded-lg w-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
-                    <input type="email" name="email" placeholder="Email" value={member.email} onChange={(e)=>handleMemberChange(index,e)} className="p-2 rounded-lg w-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
-                    
-                    <div>
-                      <label className="text-sm font-medium text-slate-700">
-                        Phone Number <span className="text-slate-400">(WhatsApp preferred)</span>
-                      </label>
-                      <div className="mt-2">
-                        <PhoneInput
-                          country={"us"}
-                          enableSearch
-                          value={member.phone}
-                          onChange={(phone) => {
-                            const members = [...formData.members];
-                            members[index].phone = phone;
-                            setFormData(prev => ({ ...prev, members }));
-                          }}
-                          inputClass="!w-full !py-3 !pl-14 !rounded-xl !border-slate-200 focus:!ring-2 focus:!ring-emerald-400"
-                          containerClass="!w-full"
-                          buttonClass="!border-slate-200 !rounded-l-xl"
-                          required
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                <button type="button" onClick={addMember} className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 rounded-lg transition">+ Add Member</button>
-              </div>
-            )}
-          </div>
-
-
-          {/* Section 3: LLC Details */}
-          <div>
-  <h3 className="font-semibold text-emerald-600 mb-4">
-    Section 3: LLC Details
+          {/* ================= SECTION 1 ================= */}
+<div>
+  <h3 className="text-emerald-500 font-semibold mb-4">
+    Section 1: Client Information
   </h3>
 
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div className="grid md:grid-cols-2 gap-4">
     <input
-      type="text"
-      name="llcName"
-      placeholder="Preferred LLC Name"
-      value={formData.llcName}
+      name="fullName"
+      placeholder="Full Legal Name"
+      value={formData.fullName}
       onChange={handleChange}
-      className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
+      className="p-3 rounded bg-slate-800 w-full"
+      required
     />
 
     <input
-      type="text"
-      name="backupNames[0]"
-      placeholder="Backup Name Option #1"
-      value={formData.backupNames[0]}
-      onChange={(e) => {
-        const backup = [...formData.backupNames];
-        backup[0] = e.target.value;
-        setFormData((prev) => ({ ...prev, backupNames: backup }));
-      }}
-      className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
+      type="email"
+      name="email"
+      placeholder="Email Address"
+      value={formData.email}
+      onChange={handleChange}
+      className="p-3 rounded bg-slate-800 w-full"
+      required
+    />
+
+    <PhoneInput
+      country="us"
+      value={formData.phone}
+      onChange={(value) =>
+        setFormData({ ...formData, phone: value })
+      }
+      inputClass="!w-full !text-black"
     />
 
     <input
-      type="text"
-      name="backupNames[1]"
-      placeholder="Backup Name Option #2"
-      value={formData.backupNames[1]}
-      onChange={(e) => {
-        const backup = [...formData.backupNames];
-        backup[1] = e.target.value;
-        setFormData((prev) => ({ ...prev, backupNames: backup }));
-      }}
-      className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
+      name="address"
+      placeholder="Residential Address"
+      value={formData.address}
+      onChange={handleChange}
+      className="p-3 rounded bg-slate-800 w-full"
     />
 
-    <select
-      name="stateOfFormation"
-      value={formData.stateOfFormation}
+    <input
+      name="country"
+      placeholder="Country of Residence"
+      value={formData.country}
       onChange={handleChange}
-      className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
-    >
-      <option>Wyoming</option>
-      <option>Other (Specify)</option>
-    </select>
+      className="p-3 rounded bg-slate-800 w-full"
+    />
 
-    <select
-      name="management"
-      value={formData.management}
+    <input
+      name="nationality"
+      placeholder="Nationality"
+      value={formData.nationality}
       onChange={handleChange}
-      className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"
-    >
-      <option>Member-Managed</option>
-      <option>Manager-Managed</option>
-    </select>
-
-    <textarea
-      name="businessPurpose"
-      placeholder="Business Purpose"
-      value={formData.businessPurpose}
-      onChange={handleChange}
-      rows={5}  // you can adjust height
-      className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400 col-span-1 md:col-span-2 resize-none"
+      className="p-3 rounded bg-slate-800 w-full"
     />
   </div>
 </div>
 
 
-          {/* Section 4: Registered Agent */}
-          <div>
-            <h3 className="font-semibold text-emerald-600 mb-4">Section 4: Registered Agent</h3>
-            <div className="flex items-center gap-6 mb-4">
-              <label className="flex items-center gap-2"><input type="radio" name="useRegisteredAgent" value="Yes" checked={formData.useRegisteredAgent==="Yes"} onChange={handleChange}/> Yes</label>
-              <label className="flex items-center gap-2"><input type="radio" name="useRegisteredAgent" value="No" checked={formData.useRegisteredAgent==="No"} onChange={handleChange}/> No</label>
-            </div>
-            {formData.useRegisteredAgent==="No" && (
-              <div className="space-y-2">
-                <input type="text" name="agentName" placeholder="Registered Agent Name" value={formData.agentName} onChange={handleChange} className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"/>
-                <input type="text" name="agentAddress" placeholder="Registered Agent Address" value={formData.agentAddress} onChange={handleChange} className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"/>
-              </div>
-            )}
-          </div>
+{/* ================= SECTION 2 ================= */}
+<div>
+  <h3 className="text-emerald-500 font-semibold mb-4">
+    Section 2: Ownership Structure
+  </h3>
 
-          {/* Section 5: EIN */}
-          <div>
-            <h3 className="font-semibold text-emerald-600 mb-4">Section 5: EIN (Tax ID)</h3>
-            <div className="flex items-center gap-6 mb-4">
-                <label htmlFor="">Do you have a U.S. SSN?</label>
-              <label className="flex items-center gap-2"><input type="radio" name="hasSSN" value="Yes" checked={formData.hasSSN==="Yes"} onChange={handleChange}/> Yes</label>
-              <label className="flex items-center gap-2"><input type="radio" name="hasSSN" value="No" checked={formData.hasSSN==="No"} onChange={handleChange}/> No</label>
-            </div>
-            <input type="text" name="responsiblePartyName" placeholder="Responsible Party Full Name" value={formData.responsiblePartyName} onChange={handleChange} className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400 mb-2"/>
-            <input type="text" name="responsiblePartyAddress" placeholder="Responsible Party Address" value={formData.responsiblePartyAddress} onChange={handleChange} className="p-3 rounded-lg border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400"/>
-          </div>
+  <div className="flex gap-6 mb-6">
+    <label>
+      <input
+        type="radio"
+        name="llcType"
+        value="Single-Member"
+        checked={formData.llcType === "Single-Member"}
+        onChange={handleChange}
+      />{" "}
+      Single-Member
+    </label>
 
-          {/* Final Confirmation */}
-          <div>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="finalConfirmation" checked={formData.finalConfirmation} onChange={handleChange}/>
-              I confirm that all information provided is accurate and matches my legal identification.
-            </label>
-          </div>
+    <label>
+      <input
+        type="radio"
+        name="llcType"
+        value="Multi-Member"
+        checked={formData.llcType === "Multi-Member"}
+        onChange={handleChange}
+      />{" "}
+      Multi-Member
+    </label>
+  </div>
 
-          {/* Submit */}
-          <button type="submit" className="w-full bg-emerald-600 text-white py-3 rounded-lg font-semibold hover:bg-emerald-500 transition">
-            Submit Form
-          </button>
+  {formData.llcType === "Multi-Member" &&
+    formData.members.map((member, index) => (
+      <div key={index} className="bg-slate-900 p-6 rounded-lg mb-4 space-y-3">
+        <h4 className="font-semibold">Member {index + 1}</h4>
+
+        <input
+          placeholder="Full Name"
+          value={member.fullName}
+          onChange={(e) =>
+            handleMemberChange(index, "fullName", e.target.value)
+          }
+          className="p-3 rounded bg-slate-800 w-full"
+        />
+
+        <input
+          placeholder="Address"
+          value={member.address}
+          onChange={(e) =>
+            handleMemberChange(index, "address", e.target.value)
+          }
+          className="p-3 rounded bg-slate-800 w-full"
+        />
+
+        <input
+          placeholder="Ownership %"
+          value={member.ownership}
+          onChange={(e) =>
+            handleMemberChange(index, "ownership", e.target.value)
+          }
+          className="p-3 rounded bg-slate-800 w-full"
+        />
+
+        <input
+          placeholder="Email"
+          value={member.email}
+          onChange={(e) =>
+            handleMemberChange(index, "email", e.target.value)
+          }
+          className="p-3 rounded bg-slate-800 w-full"
+        />
+
+        <PhoneInput
+          country="us"
+          value={member.phone}
+          onChange={(value) =>
+            handleMemberChange(index, "phone", value)
+          }
+          inputClass="!w-full !text-black"
+        />
+      </div>
+    ))}
+
+  {formData.llcType === "Multi-Member" && (
+    <button
+      type="button"
+      onClick={addMember}
+      className="px-4 py-2 bg-emerald-600 rounded-lg"
+    >
+      + Add Member
+    </button>
+  )}
+</div>
+
+
+{/* ================= SECTION 3 ================= */}
+<div>
+  <h3 className="text-emerald-500 font-semibold mb-4">
+    Section 3: LLC Name
+  </h3>
+
+  <input
+    name="llcName"
+    placeholder="Preferred LLC Name"
+    value={formData.llcName}
+    onChange={handleChange}
+    className="p-3 rounded bg-slate-800 w-full mb-4"
+  />
+
+  <input
+    placeholder="Backup Name 1"
+    value={formData.backupNames[0]}
+    onChange={(e) =>
+      setFormData({
+        ...formData,
+        backupNames: [e.target.value, formData.backupNames[1]],
+      })
+    }
+    className="p-3 rounded bg-slate-800 w-full mb-4"
+  />
+
+  <input
+    placeholder="Backup Name 2"
+    value={formData.backupNames[1]}
+    onChange={(e) =>
+      setFormData({
+        ...formData,
+        backupNames: [formData.backupNames[0], e.target.value],
+      })
+    }
+    className="p-3 rounded bg-slate-800 w-full"
+  />
+</div>
+
+
+{/* ================= SECTION 4 ================= */}
+<div>
+  <h3 className="text-emerald-500 font-semibold mb-4">
+    Section 4: Formation Details
+  </h3>
+
+  <textarea
+    name="businessPurpose"
+    placeholder="Business Purpose"
+    value={formData.businessPurpose}
+    onChange={handleChange}
+    className="p-3 rounded bg-slate-800 w-full mb-4"
+  />
+
+  <div className="flex gap-6">
+    <label>
+      <input
+        type="radio"
+        name="useRegisteredAgent"
+        value="Yes"
+        checked={formData.useRegisteredAgent === "Yes"}
+        onChange={handleChange}
+      />{" "}
+      Use Our Registered Agent
+    </label>
+
+    <label>
+      <input
+        type="radio"
+        name="useRegisteredAgent"
+        value="No"
+        checked={formData.useRegisteredAgent === "No"}
+        onChange={handleChange}
+      />{" "}
+      Provide My Own Agent
+    </label>
+  </div>
+</div>
+
+
+{/* ================= SECTION 5 ================= */}
+<div>
+  <h3 className="text-emerald-500 font-semibold mb-4">
+    Section 5: Responsible Party (IRS)
+  </h3>
+
+  <input
+    name="responsiblePartyName"
+    placeholder="Responsible Party Name"
+    value={formData.responsiblePartyName}
+    onChange={handleChange}
+    className="p-3 rounded bg-slate-800 w-full mb-4"
+  />
+
+  <input
+    name="responsiblePartyAddress"
+    placeholder="Responsible Party Address"
+    value={formData.responsiblePartyAddress}
+    onChange={handleChange}
+    className="p-3 rounded bg-slate-800 w-full"
+  />
+</div>
+
+
+{/* ================= SECTION 6 ================= */}
+<div>
+  <h3 className="text-emerald-500 font-semibold mb-4">
+    Section 6: Final Confirmation
+  </h3>
+
+  <label className="flex items-center gap-3">
+    <input
+      type="checkbox"
+      name="finalConfirmation"
+      checked={formData.finalConfirmation}
+      onChange={handleChange}
+    />
+    I confirm that all information provided is accurate.
+  </label>
+</div>
+
+
+{/* ================= SUBMIT ================= */}
+<button
+  type="submit"
+  disabled={isSubmitting}
+  className="w-full bg-emerald-600 py-4 rounded-xl font-semibold"
+>
+  {isSubmitting ? "Sending..." : "Submit Formation Request"}
+</button>
+
         </form>
       </div>
     </div>

@@ -2,3 +2,28 @@
 html {
   scroll-behavior: smooth;
 }
+/* Country dropdown background */
+.react-tel-input .country-list {
+  background-color: #ffffff !important;
+}
+
+/* Country names */
+.react-tel-input .country-list .country {
+  color: #000000 !important;
+}
+
+/* Highlighted country on hover */
+.react-tel-input .country-list .country:hover {
+  background-color: #f3f4f6 !important;
+  color: #000000 !important;
+}
+
+/* Selected country */
+.react-tel-input .country-list .country.highlight {
+  background-color: #e5e7eb !important;
+  color: #000000 !important;
+}
+.react-tel-input .search-box {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+}
